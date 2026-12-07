@@ -6,6 +6,7 @@ import { useChaveGuardada, useScope } from "@/components/ScopeProvider";
 import { guardar, lerGuardado } from "@/lib/guardado";
 import { buscarRecebidos, buscarRenda, type RendaGuardada } from "@/lib/telas";
 import { SegmentedField } from "@/components/form/Field";
+import { CampoCliente, useClientesDaEmpresa, type OpcaoCliente } from "@/components/CampoCliente";
 import { AnexarRecibos, Clipe } from "@/components/AnexarRecibos";
 import { listarAprovados } from "@/lib/orcamentos-app";
 import {
@@ -249,14 +250,11 @@ export default function RendaPage() {
   const totalAtrasado = pendencias.filter((p) => p.atrasado).reduce((s, p) => s + p.valor, 0);
   const recebido = useMemo(() => conjuntoRecebido(recebidos), [recebidos]);
 
-  /** Clientes já usados, pra sugerir e não virar "Joao" e "João" no relatório. */
-  const clientes = useMemo(
-    () =>
-      Array.from(
-        new Set(incomes.map((i) => i.client?.trim()).filter((c): c is string => Boolean(c)))
-      ).sort((a, b) => a.localeCompare(b)),
-    [incomes]
-  );
+  /**
+   * Clientes da empresa (recebimentos e cadastro), pra escolher e não virar
+   * "Joao" e "João" no relatório (C40).
+   */
+  const clientes = useClientesDaEmpresa();
 
   /** Repete a última renda avulsa, só pedindo o valor da vez. */
   const ultimaAvulsa = useMemo(
@@ -357,7 +355,7 @@ export default function RendaPage() {
       if (!atual.client.trim()) {
         // Se o cliente já existe com outra grafia ("joão" x "João"), usa o de sempre.
         patch.client =
-          clientes.find((c) => c.toLowerCase() === l.client!.toLowerCase()) ?? l.client;
+          clientes.find((c) => c.nome.toLowerCase() === l.client!.toLowerCase())?.nome ?? l.client;
         preenchidos.push("cliente");
       } else if (atual.client.trim().toLowerCase() !== l.client.toLowerCase()) {
         diferentes.push(`cliente ${l.client}`);
@@ -1014,7 +1012,7 @@ function FormEmpresa({
 }: {
   draft: Draft;
   setDraft: (d: Draft) => void;
-  clientes: string[];
+  clientes: OpcaoCliente[];
   podeMarcar: boolean;
   socios: { id: string; display_name: string }[];
   /** Comprovante (C26). Fica fora do formulário pra ele não depender do R2. */
@@ -1048,19 +1046,7 @@ function FormEmpresa({
       </Field>
 
       <Field label="Cliente" hint="Opcional. Serve pra ver depois quanto cada cliente deu de lucro.">
-        <input
-          className={inputClass}
-          value={draft.client}
-          list="clientes-recebimento"
-          maxLength={80}
-          placeholder="Nome do cliente"
-          onChange={(event) => set({ client: event.target.value })}
-        />
-        <datalist id="clientes-recebimento">
-          {clientes.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
+        <CampoCliente value={draft.client} onChange={(client) => set({ client })} opcoes={clientes} />
       </Field>
 
       <SegmentedField
