@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import { firstDayOfMonth, formatDate, money, monthLabel, monthName, toISODate } from "@/lib/format";
 import { resumoDoMes } from "@/lib/divisao";
+import { marcaDaNota } from "@/lib/acerto";
 
 const firstName = (full: string) => full.split(" ")[0];
 
@@ -93,6 +94,10 @@ export default function LucroPage() {
   }
 
   async function apagar(id: string) {
+    // Retirada que veio de um recebimento na conta do sócio (C41): o acerto
+    // ligado a ela vai junto, senão o Acerto voltaria a cobrar o valor.
+    const marca = marcaDaNota(retiradas.find((r) => r.id === id)?.notes);
+    if (marca) await supabase.from("settlements").delete().like("notes", `%${marca}%`);
     await supabase.from("withdrawals").delete().eq("id", id);
     load();
   }
@@ -268,12 +273,17 @@ export default function LucroPage() {
                           </p>
                           <p className="mt-0.5 text-xs text-[var(--color-text-faint)]">
                             {formatDate(r.taken_on)}
-                            {r.notes ? ` · ${r.notes}` : ""}
+                            {marcaDaNota(r.notes)
+                              ? ` · caiu na conta dele: ${(r.notes ?? "").replace(/\s*·\s*receb:\S+$/, "")}`
+                              : r.notes
+                                ? ` · ${r.notes}`
+                                : ""}
                           </p>
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1">
                           <span className="money font-semibold">{money(r.amount)}</span>
                           <span className="flex items-center gap-1">
+                            {!marcaDaNota(r.notes) && (
                             <Button
                               variant="quiet"
                               className="px-2 py-0.5 text-xs"
@@ -290,7 +300,11 @@ export default function LucroPage() {
                             >
                               Editar
                             </Button>
-                            <DeleteButton onConfirm={() => apagar(r.id)} />
+                            )}
+                            <DeleteButton
+                              onConfirm={() => apagar(r.id)}
+                              label={marcaDaNota(r.notes) ? "Desfazer" : undefined}
+                            />
                           </span>
                         </div>
                       </li>
