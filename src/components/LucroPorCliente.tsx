@@ -174,7 +174,7 @@ export function LucroPorCliente({ ano }: { ano: number }) {
                       className="money block font-semibold"
                       style={{ color: c.lucro < 0 ? "var(--color-out)" : "var(--color-in)" }}
                     >
-                      {c.lucro < 0 ? `− ${money(-c.lucro)}` : money(c.lucro)}
+                      {c.lucro < 0 ? `−\u00a0${money(-c.lucro)}` : money(c.lucro)}
                     </span>
                     {c.margem !== null && (
                       <span className="block text-[11px] text-[var(--color-text-faint)]">

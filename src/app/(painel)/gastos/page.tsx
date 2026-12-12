@@ -25,6 +25,7 @@ import {
   PageTitle,
   Sheet,
   Tag,
+  filtroClass,
   inputClass,
 } from "@/components/ui";
 import {
@@ -564,7 +565,7 @@ export default function GastosPage() {
       <div className="flex flex-wrap gap-2">
         <select
           aria-label="Forma de pagamento"
-          className={`${inputClass} w-auto py-2 sm:text-sm`}
+          className={filtroClass}
           value={filterMethod}
           onChange={(event) =>
             setFilterMethod(event.target.value as "" | PaymentMethod)
@@ -580,7 +581,7 @@ export default function GastosPage() {
 
         <select
           aria-label="Tipo de gasto"
-          className={`${inputClass} w-auto py-2 sm:text-sm`}
+          className={filtroClass}
           value={filterKind}
           onChange={(event) =>
             setFilterKind(event.target.value as "" | ExpenseKind)
@@ -594,7 +595,7 @@ export default function GastosPage() {
 
         <select
           aria-label="Categoria"
-          className={`${inputClass} w-auto py-2 sm:text-sm`}
+          className={filtroClass}
           value={filterCategory}
           onChange={(event) => setFilterCategory(event.target.value)}
         >
@@ -609,7 +610,7 @@ export default function GastosPage() {
         {myCards.length > 0 && (
           <select
             aria-label="Cartão"
-            className={`${inputClass} w-auto py-2 sm:text-sm`}
+            className={filtroClass}
             value={filterCard}
             onChange={(event) => setFilterCard(event.target.value)}
           >
@@ -625,7 +626,7 @@ export default function GastosPage() {
         {accounts.length > 0 && (
           <select
             aria-label="Conta"
-            className={`${inputClass} w-auto py-2 sm:text-sm`}
+            className={filtroClass}
             value={filterAccount}
             onChange={(event) => setFilterAccount(event.target.value)}
           >
@@ -687,14 +688,16 @@ export default function GastosPage() {
             return (
               <li
                 key={`${occurrence.expense_id}-${occurrence.month}-${occurrence.installment_number ?? ""}`}
-                className="card flex items-start justify-between gap-3 px-4 py-3"
+                className="card flex flex-col gap-1.5 px-4 py-3"
               >
+                {/* Nome e valor em cima; as ações embaixo, pra não espremer o nome no celular. */}
+                <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-2.5">
                   <span className="mt-1.5">
                     <Dot color={category?.color ?? null} />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate font-medium">
+                    <p className="line-clamp-2 break-words font-medium">
                       {occurrence.description}
                     </p>
                     <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[var(--color-text-faint)]">
@@ -734,13 +737,13 @@ export default function GastosPage() {
                   </div>
                 </div>
 
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span className="money font-semibold">
-                    {money(occurrence.amount)}
-                  </span>
+                <span className="money shrink-0 font-semibold">
+                  {money(occurrence.amount)}
+                </span>
+                </div>
                   {/* Só mexe no que é seu. */}
                   {mine && (
-                    <span className="flex items-center gap-1">
+                    <span className="-mb-1 flex items-center justify-end gap-1">
                       {occurrence.kind === "fixed_installment" && expense && (
                         <Button
                           variant="quiet"
@@ -762,7 +765,6 @@ export default function GastosPage() {
                       />
                     </span>
                   )}
-                </div>
               </li>
             );
           })}

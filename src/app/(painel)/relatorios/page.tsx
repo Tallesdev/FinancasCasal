@@ -232,7 +232,7 @@ export default function RelatoriosPage() {
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[26rem] text-sm">
+                <table className="w-full text-sm sm:min-w-[26rem]">
                   <caption className="sr-only">
                     Total gasto por categoria em {year}
                   </caption>
@@ -245,9 +245,10 @@ export default function RelatoriosPage() {
                         Total
                       </th>
                       <th scope="col" className="pb-2 text-right font-medium">
-                        % do total
+                        <span className="sm:hidden">%</span>
+                        <span className="hidden sm:inline">% do total</span>
                       </th>
-                      <th scope="col" className="pb-2 text-right font-medium">
+                      <th scope="col" className="hidden pb-2 text-right font-medium sm:table-cell">
                         Lançamentos
                       </th>
                     </tr>
@@ -277,7 +278,7 @@ export default function RelatoriosPage() {
                         <td className="py-2.5 text-right align-top text-[var(--color-text-dim)]">
                           {percent(category.total, totals.expense)}
                         </td>
-                        <td className="py-2.5 text-right align-top text-[var(--color-text-dim)]">
+                        <td className="hidden py-2.5 text-right align-top text-[var(--color-text-dim)] sm:table-cell">
                           {category.entries}
                         </td>
                       </tr>

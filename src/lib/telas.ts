@@ -305,6 +305,12 @@ export type LucroGuardado = {
    * o lucro de dezembro costuma ser retirado em janeiro.
    */
   anterior?: { summary: MonthlySummaryRow[]; retiradas: { user_id: string; amount: number }[] };
+  /**
+   * Recebimentos e o que já entrou (C44): pro "lucro já recebido", que conta
+   * só o faturado que já caiu na conta.
+   */
+  incomes?: Income[];
+  recebidos?: IncomeReceived[];
 };
 
 /** Desde quando somar o lucro de anos anteriores (o app nasceu em 2026). */
@@ -315,7 +321,7 @@ export async function buscarLucro(
   ano: number
 ): Promise<LucroGuardado | null> {
   const { from } = yearRange(ano);
-  const [resumo, partes, casa, saques, resumoAntes, saquesAntes] = await Promise.all([
+  const [resumo, partes, casa, saques, resumoAntes, saquesAntes, entradas, entrou] = await Promise.all([
     supabase.rpc("monthly_summary", { p_from: from, p_to: `${ano}-12-31` }),
     supabase.from("profit_shares").select("*"),
     supabase.from("households").select("reserve_pct").maybeSingle(),
@@ -327,6 +333,12 @@ export async function buscarLucro(
       .order("taken_on", { ascending: false }),
     supabase.rpc("monthly_summary", { p_from: INICIO_DO_LUCRO, p_to: `${ano - 1}-12-31` }),
     supabase.from("withdrawals").select("user_id, amount").lt("taken_on", from),
+    supabase.from("incomes").select("*"),
+    supabase
+      .from("income_received")
+      .select("*")
+      .gte("month", from)
+      .lte("month", `${ano}-12-31`),
   ]);
   if (resumo.error) return null;
   const pronto = !partes.error && !casa.error && !saques.error;
@@ -343,6 +355,12 @@ export async function buscarLucro(
             retiradas: (saquesAntes.data ?? []) as { user_id: string; amount: number }[],
           }
         : undefined,
+    ...(entradas.error || entrou.error
+      ? {}
+      : {
+          incomes: (entradas.data ?? []) as Income[],
+          recebidos: (entrou.data ?? []) as IncomeReceived[],
+        }),
   };
 }
 

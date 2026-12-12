@@ -184,8 +184,11 @@ export function AdiantarParcelas({
                     >
                       <input
                         className={`${inputClass} money`}
+                        type="number"
                         inputMode="decimal"
-                        placeholder={money(somaEscolhidas)}
+                        step="0.01"
+                        min="0"
+                        placeholder={somaEscolhidas.toFixed(2).replace(".", ",")}
                         value={valorPago}
                         onChange={(e) => setValorPago(e.target.value)}
                       />

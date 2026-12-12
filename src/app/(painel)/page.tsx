@@ -625,7 +625,7 @@ export default function DashboardPage() {
           )}
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <section className="card px-4 py-5">
+            <section className="card min-w-0 px-4 py-5">
               <h2 className="mb-3 text-sm font-semibold">
                 Onde foi o dinheiro
               </h2>
@@ -662,7 +662,7 @@ export default function DashboardPage() {
               )}
             </section>
 
-            <section className="card px-4 py-5">
+            <section className="card min-w-0 px-4 py-5">
               <div className="mb-3 flex items-baseline justify-between gap-3">
                 <h2 className="text-sm font-semibold">
                   {periodo === "cartao" ? "Fixos do ciclo" : "Fixos do mês"}
@@ -686,7 +686,7 @@ export default function DashboardPage() {
                       className="flex items-baseline justify-between gap-3"
                     >
                       <span className="flex min-w-0 flex-wrap items-baseline gap-1.5">
-                        <span className="truncate text-sm">
+                        <span className="min-w-0 max-w-full truncate text-sm">
                           {gasto.descricao}
                         </span>
                         <Tag>

@@ -151,7 +151,7 @@ export default function ServicosPage() {
                     id: s.id,
                     name: s.name,
                     description: s.description ?? "",
-                    price: s.price ? String(s.price).replace(".", ",") : "",
+                    price: s.price ? String(s.price) : "",
                   });
                   setFormError(null);
                 }}
@@ -196,8 +196,11 @@ export default function ServicosPage() {
             </Field>
             <Field label="Preço" hint="Opcional. É o preço sugerido no app de orçamentos.">
               <input
-                className={inputClass}
+                className={`${inputClass} money`}
+                type="number"
                 inputMode="decimal"
+                step="0.01"
+                min="0"
                 placeholder="0,00"
                 value={draft.price}
                 onChange={(event) => setDraft({ ...draft, price: event.target.value })}

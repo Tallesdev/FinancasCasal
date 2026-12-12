@@ -14,6 +14,7 @@ import {
   PageTitle,
   VOLTAR_AJUSTES,
   Tag,
+  filtroClass,
   inputClass,
 } from "@/components/ui";
 import { formatDate, money, monthLabel, toISODate } from "@/lib/format";
@@ -262,7 +263,7 @@ export default function RecibosPage() {
       <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label="Ano"
-          className={`${inputClass} w-auto py-2 sm:text-sm`}
+          className={filtroClass}
           value={ano}
           onChange={(event) => {
             setAno(Number(event.target.value));
@@ -277,7 +278,7 @@ export default function RecibosPage() {
         </select>
         <select
           aria-label="Mês"
-          className={`${inputClass} w-auto py-2 sm:text-sm`}
+          className={filtroClass}
           value={mes}
           onChange={(event) => setMes(event.target.value)}
         >
