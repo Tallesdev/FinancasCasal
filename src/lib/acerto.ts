@@ -89,3 +89,20 @@ export function paraZerar(saldosPorPonta: { ponta: Ponta; saldo: number }[]): Mo
   }
   return movimentos;
 }
+
+/**
+ * Recebimento que caiu na conta de um sócio e ele ficou com o dinheiro
+ * como parte do lucro (C41). Vira duas linhas ligadas por esta marca na
+ * observação: uma retirada (a tela Lucro desconta da parte dele) e um
+ * acerto do sócio pra empresa (o Acerto para de dizer que ele deve). Os
+ * dois vão e voltam juntos.
+ */
+export const MARCA_RETIRADA = "receb:";
+
+export const marcaDoRecebimento = (chave: string) => `${MARCA_RETIRADA}${chave}`;
+
+/** A marca de uma observação, se tiver: "receb:<income_id>|<mês>". */
+export function marcaDaNota(notes: string | null | undefined): string | null {
+  const m = notes?.match(/receb:[0-9a-f-]{36}\|\d{4}-\d{2}-\d{2}/);
+  return m ? m[0] : null;
+}

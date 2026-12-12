@@ -13,7 +13,15 @@ import {
   PageTitle,
 } from "@/components/ui";
 import { firstDayOfMonth, formatDate, money, monthLabel, toISODate } from "@/lib/format";
-import { EMPRESA, paraZerar, saldos, type Movimento, type Ponta } from "@/lib/acerto";
+import {
+  EMPRESA,
+  marcaDaNota,
+  marcaDoRecebimento,
+  paraZerar,
+  saldos,
+  type Movimento,
+  type Ponta,
+} from "@/lib/acerto";
 import type {
   Expense,
   ExpenseOccurrence,
@@ -168,7 +176,57 @@ export default function AcertoPage() {
   }
 
   async function apagar(id: string) {
+    // Acerto que veio de "ficar como retirada": a retirada vai junto (C41).
+    const marca = marcaDaNota(acertos.find((a) => a.id === id)?.notes);
+    if (marca) await supabase.from("withdrawals").delete().like("notes", `%${marca}%`);
     await supabase.from("settlements").delete().eq("id", id);
+    load();
+  }
+
+  /** Recebimentos que o sócio já guardou como retirada: marca → id do acerto. */
+  const viraramRetirada = useMemo(() => {
+    const mapa = new Map<string, string>();
+    for (const a of acertos) {
+      const marca = marcaDaNota(a.notes);
+      if (marca) mapa.set(marca, a.id);
+    }
+    return mapa;
+  }, [acertos]);
+
+  /**
+   * O sócio fica com o dinheiro que caiu na conta dele como parte do lucro
+   * (C41): uma retirada no nome dele (a tela Lucro desconta o valor
+   * inteiro da parte dele) e um acerto dele pra empresa (aqui para de
+   * aparecer que ele deve).
+   */
+  async function ficarComoRetirada(r: RecebidoNaConta) {
+    const marca = marcaDoRecebimento(r.chave);
+    const nota = `${r.descricao}`.slice(0, 150) + ` · ${marca}`;
+    setRegistrando(marca);
+    setError(null);
+    const { data: retirada, error: e1 } = await supabase
+      .from("withdrawals")
+      .insert({ user_id: r.quem, amount: r.valor, taken_on: r.dia, notes: nota })
+      .select("id")
+      .single();
+    if (e1 || !retirada) {
+      setRegistrando(null);
+      return setError("Não deu para registrar a retirada. Tente de novo.");
+    }
+    const { error: e2 } = await supabase.from("settlements").insert({
+      from_user: r.quem,
+      to_user: null,
+      amount: r.valor,
+      paid_on: r.dia,
+      notes: nota,
+    });
+    if (e2) {
+      // Sem o acerto, a retirada sozinha descontaria duas vezes: desfaz.
+      await supabase.from("withdrawals").delete().eq("id", retirada.id);
+      setRegistrando(null);
+      return setError("Não deu para registrar. Tente de novo.");
+    }
+    setRegistrando(null);
     load();
   }
 
@@ -305,6 +363,12 @@ export default function AcertoPage() {
                 Nenhum. Em Recebimentos, &ldquo;Onde o dinheiro cai&rdquo; marca quando foi pra conta de alguém.
               </p>
             ) : (
+              <>
+              <p className="text-xs text-[var(--color-text-faint)]">
+                É dinheiro da empresa que está com o sócio. Ou ele passa pra conta da empresa (aparece em
+                &ldquo;Pra zerar&rdquo;), ou fica com ele como parte do lucro: &ldquo;Ficar como retirada&rdquo;
+                desconta o valor inteiro do que falta ele retirar na tela Lucro.
+              </p>
               <ul className="flex flex-col gap-1.5">
                 {recebidos.map((r) => (
                   <li key={r.chave} className="card flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
@@ -314,10 +378,31 @@ export default function AcertoPage() {
                         <Dot color={cor(r.quem)} /> {nome(r.quem)} · {formatDate(r.dia)}
                       </span>
                     </span>
-                    <span className="money shrink-0 font-semibold text-[var(--color-in)]">{money(r.valor)}</span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="money font-semibold text-[var(--color-in)]">{money(r.valor)}</span>
+                      {viraramRetirada.has(marcaDoRecebimento(r.chave)) ? (
+                        <span className="flex items-center gap-1 text-xs text-[var(--color-text-dim)]">
+                          Ficou como retirada
+                          <DeleteButton
+                            onConfirm={() => apagar(viraramRetirada.get(marcaDoRecebimento(r.chave))!)}
+                            label="Desfazer"
+                          />
+                        </span>
+                      ) : (
+                        <Button
+                          variant="ghost"
+                          className="px-2.5 py-1 text-xs"
+                          disabled={registrando !== null}
+                          onClick={() => ficarComoRetirada(r)}
+                        >
+                          Ficar como retirada
+                        </Button>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>
+              </>
             )}
           </section>
 
