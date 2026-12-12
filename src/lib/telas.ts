@@ -299,14 +299,23 @@ export type LucroGuardado = {
   salvas: ProfitShare[];
   reservaPct: number;
   retiradas: Withdrawal[];
+  /**
+   * Anos anteriores (C42): o resumo mensal de antes de janeiro e as
+   * retiradas de antes de janeiro, pro "falta retirar" atravessar o ano —
+   * o lucro de dezembro costuma ser retirado em janeiro.
+   */
+  anterior?: { summary: MonthlySummaryRow[]; retiradas: { user_id: string; amount: number }[] };
 };
+
+/** Desde quando somar o lucro de anos anteriores (o app nasceu em 2026). */
+const INICIO_DO_LUCRO = "2025-01-01";
 
 export async function buscarLucro(
   supabase: SupabaseClient,
   ano: number
 ): Promise<LucroGuardado | null> {
   const { from } = yearRange(ano);
-  const [resumo, partes, casa, saques] = await Promise.all([
+  const [resumo, partes, casa, saques, resumoAntes, saquesAntes] = await Promise.all([
     supabase.rpc("monthly_summary", { p_from: from, p_to: `${ano}-12-31` }),
     supabase.from("profit_shares").select("*"),
     supabase.from("households").select("reserve_pct").maybeSingle(),
@@ -316,6 +325,8 @@ export async function buscarLucro(
       .gte("taken_on", from)
       .lte("taken_on", `${ano}-12-31`)
       .order("taken_on", { ascending: false }),
+    supabase.rpc("monthly_summary", { p_from: INICIO_DO_LUCRO, p_to: `${ano - 1}-12-31` }),
+    supabase.from("withdrawals").select("user_id, amount").lt("taken_on", from),
   ]);
   if (resumo.error) return null;
   const pronto = !partes.error && !casa.error && !saques.error;
@@ -325,6 +336,13 @@ export async function buscarLucro(
     salvas: pronto ? ((partes.data ?? []) as ProfitShare[]) : [],
     reservaPct: pronto ? Number(casa.data?.reserve_pct ?? 0) : 0,
     retiradas: pronto ? ((saques.data ?? []) as Withdrawal[]) : [],
+    anterior:
+      pronto && !resumoAntes.error && !saquesAntes.error
+        ? {
+            summary: (resumoAntes.data ?? []) as MonthlySummaryRow[],
+            retiradas: (saquesAntes.data ?? []) as { user_id: string; amount: number }[],
+          }
+        : undefined,
   };
 }
 

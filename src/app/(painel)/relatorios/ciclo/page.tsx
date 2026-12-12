@@ -320,7 +320,11 @@ export default function CicloPage() {
               </div>
 
               <Numero
-                label={`Fatura fechada${selected ? ` · ${selected.name}` : ""}`}
+                label={`${
+                  bounds.cycle_end < toISODate(new Date())
+                    ? "Fatura fechada"
+                    : `Fatura aberta (fecha ${formatDate(bounds.cycle_end).slice(0, 5)})`
+                }${selected ? ` · ${selected.name}` : ""}`}
                 value={fatura}
                 tone="var(--color-out)"
                 destaque

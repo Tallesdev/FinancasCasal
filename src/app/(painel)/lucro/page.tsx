@@ -45,7 +45,7 @@ export default function LucroPage() {
 
   const [mes, setMes] = useState(() => firstDayOfMonth(toISODate(new Date())));
   const ano = Number(mes.slice(0, 4));
-  const { loading, error, load, pronto, partes, divisaoDefinida, reservaPct, retiradas, meses } =
+  const { loading, error, load, pronto, partes, divisaoDefinida, reservaPct, retiradas, meses, anterior } =
     useLucro(ano);
   const [rascunho, setRascunho] = useState<Rascunho | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -55,8 +55,8 @@ export default function LucroPage() {
   const porId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
 
   const { dividido, socios } = useMemo(
-    () => resumoDoMes(meses, mes, partes, retiradas),
-    [meses, mes, partes, retiradas]
+    () => resumoDoMes(meses, mes, partes, retiradas, anterior),
+    [meses, mes, partes, retiradas, anterior]
   );
   const retiradasDoMes = retiradas.filter((r) => r.taken_on.slice(0, 7) === mes.slice(0, 7));
   const futuro = mes.slice(0, 7) > toISODate(new Date()).slice(0, 7);
@@ -240,9 +240,9 @@ export default function LucroPage() {
             })}
           </div>
           <p className="-mt-3 text-xs text-[var(--color-text-faint)]">
-            &ldquo;Falta retirar&rdquo; soma o que coube de janeiro até {monthName(mes).toLowerCase()} e
-            desconta o que já foi retirado até o fim do mês — a retirada de um mês costuma sair no
-            começo do seguinte.
+            &ldquo;Falta retirar&rdquo; soma o que coube de janeiro até {monthName(mes).toLowerCase()} (e o
+            que sobrou de anos anteriores) e desconta o que já foi retirado até o fim do mês — a
+            retirada de um mês costuma sair no começo do seguinte.
           </p>
 
           {/* Retiradas do mês (F3.5). */}

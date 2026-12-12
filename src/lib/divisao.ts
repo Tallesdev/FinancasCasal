@@ -70,6 +70,8 @@ export type ResumoSocio = {
   pct: number;
   direito: number;
   retirado: number;
+  /** Saldo que veio de anos anteriores (C42); entra no "falta". */
+  anterior: number;
   /** Negativo = retirou mais do que coube até aqui. */
   falta: number;
 };
@@ -77,14 +79,24 @@ export type ResumoSocio = {
 export function resumoDoAno(
   meses: MesDividido[],
   partes: Parte[],
-  retiradas: { user_id: string; amount: number }[]
+  retiradas: { user_id: string; amount: number }[],
+  /** O que ficou de anos anteriores (C42): o que coube menos o que foi retirado. */
+  anterior: Record<string, number> = {}
 ): { socios: ResumoSocio[]; lucroDoAno: number; prejuizoDoAno: number; reservaDoAno: number } {
   const socios = partes.map((p) => {
     const direito = centavos(meses.reduce((t, m) => t + (m.partes[p.user_id] ?? 0), 0));
     const retirado = centavos(
       retiradas.filter((r) => r.user_id === p.user_id).reduce((t, r) => t + Number(r.amount), 0)
     );
-    return { user_id: p.user_id, pct: p.pct, direito, retirado, falta: centavos(direito - retirado) };
+    const deAntes = centavos(anterior[p.user_id] ?? 0);
+    return {
+      user_id: p.user_id,
+      pct: p.pct,
+      direito,
+      retirado,
+      anterior: deAntes,
+      falta: centavos(deAntes + direito - retirado),
+    };
   });
   return {
     socios,
@@ -102,10 +114,11 @@ export type SocioNoMes = {
   /** Retiradas com data neste mês. */
   retirouNoMes: number;
   /**
-   * O que ainda tem pra retirar no fim deste mês: tudo que coube de
-   * janeiro até aqui, menos tudo que retirou até aqui. Negativo = tirou a
-   * mais. Conta o ano todo porque a retirada de um mês costuma sair no
-   * começo do seguinte (C39).
+   * O que ainda tem pra retirar no fim deste mês: o saldo dos anos
+   * anteriores, mais tudo que coube de janeiro até aqui, menos tudo que
+   * retirou até aqui. Negativo = tirou a mais. Acumula porque a retirada de
+   * um mês costuma sair no começo do seguinte (C39) — e a de dezembro, em
+   * janeiro (C42).
    */
   saldo: number;
 };
@@ -114,7 +127,9 @@ export function resumoDoMes(
   meses: MesDividido[],
   mes: string,
   partes: Parte[],
-  retiradas: { user_id: string; amount: number; taken_on: string }[]
+  retiradas: { user_id: string; amount: number; taken_on: string }[],
+  /** O que ficou de anos anteriores (C42): o que coube menos o que foi retirado. */
+  anterior: Record<string, number> = {}
 ): { dividido: MesDividido | null; socios: SocioNoMes[] } {
   const chave = mes.slice(0, 7);
   const dividido = meses.find((m) => m.mes.slice(0, 7) === chave) ?? null;
@@ -128,8 +143,55 @@ export function resumoDoMes(
       pct: p.pct,
       coube: dividido?.partes[p.user_id] ?? 0,
       retirouNoMes: soma(dele.filter((r) => r.taken_on.slice(0, 7) === chave)),
-      saldo: centavos(direito - soma(dele.filter((r) => r.taken_on.slice(0, 7) <= chave))),
+      saldo: centavos(
+        (anterior[p.user_id] ?? 0) + direito - soma(dele.filter((r) => r.taken_on.slice(0, 7) <= chave))
+      ),
     };
   });
   return { dividido, socios };
+}
+
+/**
+ * Os meses de um resumo mensal (monthly_summary) já divididos, somando a
+ * empresa inteira. Só os meses com movimento.
+ */
+export function dividirResumo(
+  summary: { month: string; user_id: string; income: number; expense: number; investment: number }[],
+  ids: string[],
+  reservaPct: number,
+  partes: Parte[]
+): MesDividido[] {
+  const porMes = new Map<string, { faturou: number; gastou: number }>();
+  for (const row of summary) {
+    if (!ids.includes(row.user_id)) continue;
+    const mes = `${row.month.slice(0, 7)}-01`;
+    const m = porMes.get(mes) ?? { faturou: 0, gastou: 0 };
+    m.faturou += Number(row.income);
+    m.gastou += Number(row.expense) + Number(row.investment);
+    porMes.set(mes, m);
+  }
+  return Array.from(porMes.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([mes, m]) => dividirMes(mes, m.faturou, m.gastou, reservaPct, partes));
+}
+
+/**
+ * O que cada sócio ainda tinha pra retirar no fim do ano anterior (C42):
+ * tudo que coube antes de janeiro menos tudo que retirou antes de janeiro.
+ * Usa a divisão e a reserva de hoje pros meses antigos.
+ */
+export function saldoAnterior(
+  mesesAntes: MesDividido[],
+  partes: Parte[],
+  retiradasAntes: { user_id: string; amount: number }[]
+): Record<string, number> {
+  const saldo: Record<string, number> = {};
+  for (const p of partes) {
+    const coube = mesesAntes.reduce((t, m) => t + (m.partes[p.user_id] ?? 0), 0);
+    const retirou = retiradasAntes
+      .filter((r) => r.user_id === p.user_id)
+      .reduce((t, r) => t + Number(r.amount), 0);
+    saldo[p.user_id] = centavos(coube - retirou);
+  }
+  return saldo;
 }

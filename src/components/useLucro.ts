@@ -5,7 +5,14 @@ import { createClient } from "@/lib/supabase/client";
 import { useChaveGuardada, useScope } from "./ScopeProvider";
 import { guardar, lerGuardado } from "@/lib/guardado";
 import { buscarLucro, type LucroGuardado } from "@/lib/telas";
-import { dividirMes, partesValidas, resumoDoAno, type MesDividido } from "@/lib/divisao";
+import {
+  dividirMes,
+  dividirResumo,
+  partesValidas,
+  resumoDoAno,
+  saldoAnterior,
+  type MesDividido,
+} from "@/lib/divisao";
 import { toISODate } from "@/lib/format";
 
 /**
@@ -85,7 +92,35 @@ export function useLucro(ano: number) {
     return lista;
   }, [ano, dados, ids, reservaPct, partes]);
 
-  const resumo = useMemo(() => resumoDoAno(meses, partes, retiradas), [meses, partes, retiradas]);
+  /** O que ficou de anos anteriores pra cada sócio (C42). */
+  const anterior = useMemo(
+    () =>
+      dados?.anterior
+        ? saldoAnterior(
+            dividirResumo(dados.anterior.summary, ids, reservaPct, partes),
+            partes,
+            dados.anterior.retiradas
+          )
+        : {},
+    [dados, ids, reservaPct, partes]
+  );
 
-  return { loading, error, load, pronto, partes, divisaoDefinida, reservaPct, retiradas, meses, resumo };
+  const resumo = useMemo(
+    () => resumoDoAno(meses, partes, retiradas, anterior),
+    [meses, partes, retiradas, anterior]
+  );
+
+  return {
+    loading,
+    error,
+    load,
+    pronto,
+    partes,
+    divisaoDefinida,
+    reservaPct,
+    retiradas,
+    meses,
+    resumo,
+    anterior,
+  };
 }

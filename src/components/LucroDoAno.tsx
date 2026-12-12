@@ -98,6 +98,13 @@ export function LucroDoAno({ ano }: { ano: number }) {
                       </dd>
                     </div>
                   </dl>
+                  {s.anterior !== 0 && (
+                    <p className="text-xs text-[var(--color-text-faint)]">
+                      O &ldquo;falta retirar&rdquo; inclui{" "}
+                      <span className="money">{money(s.anterior)}</span> que{" "}
+                      {s.anterior > 0 ? "ficou" : "foi retirado a mais"} de anos anteriores.
+                    </p>
+                  )}
                 </li>
               );
             })}
