@@ -291,36 +291,42 @@ export default function CicloPage() {
             <Loading label="Calculando o ciclo…" />
           ) : (
             <>
-              <div className="card flex flex-wrap items-center justify-between gap-3 px-4 py-4">
-                <Button
-                  variant="ghost"
-                  onClick={() => setReference(shiftDay(bounds.cycle_start, -1))}
-                >
-                  &lsaquo; Anterior
-                </Button>
-
-                <div className="text-center">
-                  <p className="font-semibold">
-                    {formatDate(bounds.cycle_start)} a{" "}
-                    {formatDate(bounds.cycle_end)}
-                  </p>
-                  <p className="mt-0.5 text-xs text-[var(--color-text-faint)]">
-                    {bounds.due_date
-                      ? `Você paga em ${formatDate(bounds.due_date)}`
-                      : "Sem dia de vencimento cadastrado"}
-                  </p>
+              {/* Mesmo jeito do seletor de mês das outras telas (‹ período ›). */}
+              <div className="flex flex-col items-start gap-1">
+                <div className="inline-flex items-center gap-1 rounded-full border border-[var(--color-line)] bg-[var(--color-surface-2)] p-1">
+                  <button
+                    type="button"
+                    aria-label="Fatura anterior"
+                    onClick={() => setReference(shiftDay(bounds.cycle_start, -1))}
+                    className="rounded-full px-3 py-1.5 text-sm text-[var(--color-text-dim)] hover:text-[var(--color-text)]"
+                  >
+                    &lsaquo;
+                  </button>
+                  <span className="text-center text-sm font-medium">
+                    {formatDate(bounds.cycle_start)} a {formatDate(bounds.cycle_end)}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Próxima fatura"
+                    onClick={() => setReference(shiftDay(bounds.cycle_end, 1))}
+                    className="rounded-full px-3 py-1.5 text-sm text-[var(--color-text-dim)] hover:text-[var(--color-text)]"
+                  >
+                    &rsaquo;
+                  </button>
                 </div>
-
-                <Button
-                  variant="ghost"
-                  onClick={() => setReference(shiftDay(bounds.cycle_end, 1))}
-                >
-                  Próximo &rsaquo;
-                </Button>
+                <p className="px-3 text-xs text-[var(--color-text-faint)]">
+                  {bounds.due_date
+                    ? `Você paga em ${formatDate(bounds.due_date)}`
+                    : "Sem dia de vencimento cadastrado"}
+                </p>
               </div>
 
               <Numero
-                label={`Fatura fechada${selected ? ` · ${selected.name}` : ""}`}
+                label={`${
+                  bounds.cycle_end < toISODate(new Date())
+                    ? "Fatura fechada"
+                    : `Fatura aberta (fecha ${formatDate(bounds.cycle_end).slice(0, 5)})`
+                }${selected ? ` · ${selected.name}` : ""}`}
                 value={fatura}
                 tone="var(--color-out)"
                 destaque

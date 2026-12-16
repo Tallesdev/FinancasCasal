@@ -20,6 +20,13 @@ import { carregandoApareceu, carregandoSumiu } from "@/lib/medidor";
 export const inputClass =
   "w-full min-h-11 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface-2)] px-3.5 py-2.5 text-[var(--color-text)] outline-none transition-colors placeholder:text-[var(--color-text-faint)] focus:border-[var(--scope)] disabled:opacity-50";
 
+/**
+ * Seletor de filtro (Gastos, Recibos): igual ao campo, mas do tamanho do
+ * texto — sem o w-full, que ganhava do w-auto e empilhava cada filtro numa
+ * linha inteira no celular.
+ */
+export const filtroClass = `${inputClass.replace("w-full ", "")} w-auto py-2 sm:text-sm`;
+
 export function Field({
   label,
   hint,

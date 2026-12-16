@@ -371,15 +371,18 @@ export default function AcertoPage() {
               </p>
               <ul className="flex flex-col gap-1.5">
                 {recebidos.map((r) => (
-                  <li key={r.chave} className="card flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                    <span className="min-w-0">
-                      <span className="block truncate">{r.descricao}</span>
-                      <span className="flex items-center gap-1.5 text-xs text-[var(--color-text-faint)]">
-                        <Dot color={cor(r.quem)} /> {nome(r.quem)} · {formatDate(r.dia)}
+                  <li key={r.chave} className="card flex flex-col gap-1.5 px-4 py-2.5 text-sm">
+                    {/* Nome e valor em cima; a ação embaixo, como em Gastos e Recebimentos. */}
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="line-clamp-2 break-words">{r.descricao}</span>
+                        <span className="flex items-center gap-1.5 text-xs text-[var(--color-text-faint)]">
+                          <Dot color={cor(r.quem)} /> {nome(r.quem)} · {formatDate(r.dia)}
+                        </span>
                       </span>
+                      <span className="money shrink-0 font-semibold text-[var(--color-in)]">{money(r.valor)}</span>
                     </span>
-                    <span className="flex shrink-0 flex-col items-end gap-1">
-                      <span className="money font-semibold text-[var(--color-in)]">{money(r.valor)}</span>
+                    <span className="flex justify-end">
                       {viraramRetirada.has(marcaDoRecebimento(r.chave)) ? (
                         <span className="flex items-center gap-1 text-xs text-[var(--color-text-dim)]">
                           Ficou como retirada

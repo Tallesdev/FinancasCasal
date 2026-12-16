@@ -761,12 +761,14 @@ export default function RendaPage() {
                 <li
                   key={income.id}
                   className={[
-                    "card flex items-start justify-between gap-3 px-4 py-3",
+                    "card flex flex-col gap-1.5 px-4 py-3",
                     ended && !empresa ? "opacity-60" : "",
                   ].join(" ")}
                 >
+                  {/* Nome e valor em cima; as ações embaixo, pra não espremer o nome no celular. */}
+                  <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{income.source}</p>
+                    <p className="line-clamp-2 break-words font-medium">{income.source}</p>
                     <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[var(--color-text-faint)]">
                       <Tag>
                         {empresa
@@ -846,8 +848,10 @@ export default function RendaPage() {
                         total {money(arredondar(Number(income.amount) * income.installments_total))}
                       </span>
                     )}
+                  </div>
+                  </div>
                     {mine && (
-                      <span className="flex items-center gap-1">
+                      <span className="-mb-1 flex items-center justify-end gap-1">
                         <Button
                           variant="quiet"
                           className="px-2 py-0.5 text-xs"
@@ -858,7 +862,6 @@ export default function RendaPage() {
                         <DeleteButton onConfirm={() => remove(income.id)} />
                       </span>
                     )}
-                  </div>
                 </li>
               );
             })}

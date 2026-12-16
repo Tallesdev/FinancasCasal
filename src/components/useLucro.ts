@@ -5,8 +5,16 @@ import { createClient } from "@/lib/supabase/client";
 import { useChaveGuardada, useScope } from "./ScopeProvider";
 import { guardar, lerGuardado } from "@/lib/guardado";
 import { buscarLucro, type LucroGuardado } from "@/lib/telas";
-import { dividirMes, partesValidas, resumoDoAno, type MesDividido } from "@/lib/divisao";
+import {
+  dividirMes,
+  dividirResumo,
+  partesValidas,
+  resumoDoAno,
+  saldoAnterior,
+  type MesDividido,
+} from "@/lib/divisao";
 import { toISODate } from "@/lib/format";
+import { recebidoDoMes } from "@/lib/recebimentos";
 
 /**
  * O lucro da empresa no ano, já dividido mês a mês (FASE_F.md, F3). Fica
@@ -85,7 +93,55 @@ export function useLucro(ano: number) {
     return lista;
   }, [ano, dados, ids, reservaPct, partes]);
 
-  const resumo = useMemo(() => resumoDoAno(meses, partes, retiradas), [meses, partes, retiradas]);
+  /**
+   * O mesmo lucro, contando só o faturado que já entrou na conta (C44): o
+   * que dá pra dividir sem esperar cliente pagar. Nulo enquanto não carregou
+   * os recebimentos (guardado antigo).
+   */
+  const jaRecebido: MesDividido[] | null = useMemo(() => {
+    if (!dados?.incomes || !dados.recebidos) return null;
+    const daEmpresa = dados.incomes.filter((i) => ids.includes(i.user_id));
+    return meses.map((m) =>
+      dividirMes(m.mes, recebidoDoMes(daEmpresa, dados.recebidos!, m.mes), m.gastou, reservaPct, partes)
+    );
+  }, [dados, ids, meses, reservaPct, partes]);
 
-  return { loading, error, load, pronto, partes, divisaoDefinida, reservaPct, retiradas, meses, resumo };
+  const resumoRecebido = useMemo(
+    () => (jaRecebido ? resumoDoAno(jaRecebido, partes, []) : null),
+    [jaRecebido, partes]
+  );
+
+  /** O que ficou de anos anteriores pra cada sócio (C42). */
+  const anterior = useMemo(
+    () =>
+      dados?.anterior
+        ? saldoAnterior(
+            dividirResumo(dados.anterior.summary, ids, reservaPct, partes),
+            partes,
+            dados.anterior.retiradas
+          )
+        : {},
+    [dados, ids, reservaPct, partes]
+  );
+
+  const resumo = useMemo(
+    () => resumoDoAno(meses, partes, retiradas, anterior),
+    [meses, partes, retiradas, anterior]
+  );
+
+  return {
+    loading,
+    error,
+    load,
+    pronto,
+    partes,
+    divisaoDefinida,
+    reservaPct,
+    retiradas,
+    meses,
+    resumo,
+    anterior,
+    jaRecebido,
+    resumoRecebido,
+  };
 }

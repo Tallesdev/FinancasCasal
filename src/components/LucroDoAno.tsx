@@ -16,8 +16,16 @@ const firstName = (full: string) => full.split(" ")[0];
 export function LucroDoAno({ ano }: { ano: number }) {
   const { members } = useScope();
   const porId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
-  const { loading, error, partes, reservaPct, meses, resumo } = useLucro(ano);
+  const { loading, error, partes, reservaPct, meses, resumo, jaRecebido, resumoRecebido } = useLucro(ano);
   const comMovimento = meses.filter((m) => m.faturou || m.gastou);
+  // Lucro já recebido (C44): só o faturado que já entrou na conta.
+  const entrouDoMes = useMemo(
+    () => new Map((jaRecebido ?? []).map((m) => [m.mes, m.faturou])),
+    [jaRecebido]
+  );
+  const faltaEntrar = jaRecebido
+    ? Math.round(meses.reduce((t, m) => t + m.faturou - (entrouDoMes.get(m.mes) ?? 0), 0) * 100) / 100
+    : 0;
 
   return (
     <section className="card flex flex-col gap-4 px-4 py-5">
@@ -42,26 +50,37 @@ export function LucroDoAno({ ano }: { ano: number }) {
           <div className="grid grid-cols-3 gap-2 text-xs text-[var(--color-text-faint)]">
             <div>
               <p>Lucro do ano</p>
-              <p className="money mt-0.5 text-base font-semibold text-[var(--color-in)]">
+              <p className="money mt-0.5 text-sm font-semibold sm:text-base text-[var(--color-in)]">
                 {money(resumo.lucroDoAno)}
               </p>
             </div>
             <div>
               <p>Reserva ({Math.round(reservaPct * 100) / 100}%)</p>
-              <p className="money mt-0.5 text-base font-semibold text-[var(--color-text)]">
+              <p className="money mt-0.5 text-sm font-semibold sm:text-base text-[var(--color-text)]">
                 {money(resumo.reservaDoAno)}
               </p>
             </div>
             <div>
               <p>Prejuízo do ano</p>
               <p
-                className="money mt-0.5 text-base font-semibold"
+                className="money mt-0.5 text-sm font-semibold sm:text-base"
                 style={{ color: resumo.prejuizoDoAno > 0 ? "var(--color-out)" : "var(--color-text)" }}
               >
                 {money(resumo.prejuizoDoAno)}
               </p>
             </div>
           </div>
+
+          {resumoRecebido && faltaEntrar > 0 && (
+            <p className="rounded-lg border border-[var(--color-line)] bg-[var(--color-surface-2)] px-3.5 py-2.5 text-xs text-[var(--color-text-dim)]">
+              Ainda falta entrar <span className="money font-medium">{money(faltaEntrar)}</span> do
+              que foi faturado. Contando só o que já entrou, o lucro do ano é{" "}
+              <span className="money font-semibold text-[var(--color-text)]">
+                {money(resumoRecebido.lucroDoAno)}
+              </span>
+              .
+            </p>
+          )}
 
           <ul className="flex flex-col divide-y divide-[var(--color-line)]">
             {resumo.socios.map((s) => {
@@ -98,6 +117,13 @@ export function LucroDoAno({ ano }: { ano: number }) {
                       </dd>
                     </div>
                   </dl>
+                  {s.anterior !== 0 && (
+                    <p className="text-xs text-[var(--color-text-faint)]">
+                      O &ldquo;falta retirar&rdquo; inclui{" "}
+                      <span className="money">{money(s.anterior)}</span> que{" "}
+                      {s.anterior > 0 ? "ficou" : "foi retirado a mais"} de anos anteriores.
+                    </p>
+                  )}
                 </li>
               );
             })}
@@ -119,13 +145,19 @@ export function LucroDoAno({ ano }: { ano: number }) {
                         className="money font-semibold"
                         style={{ color: m.lucro < 0 ? "var(--color-out)" : "var(--color-in)" }}
                       >
-                        {m.lucro < 0 ? `− ${money(-m.lucro)}` : money(m.lucro)}
+                        {m.lucro < 0 ? `−\u00a0${money(-m.lucro)}` : money(m.lucro)}
                       </span>
                     </p>
                     <p className="flex flex-wrap gap-x-3 text-xs text-[var(--color-text-faint)]">
                       <span>
-                        Faturou <span className="money">{money(m.faturou)}</span> · gastou{" "}
-                        <span className="money">{money(m.gastou)}</span>
+                        Faturou <span className="money">{money(m.faturou)}</span>
+                        {entrouDoMes.has(m.mes) && (entrouDoMes.get(m.mes) ?? 0) < m.faturou && (
+                          <>
+                            {" "}
+                            (entrou <span className="money">{money(entrouDoMes.get(m.mes) ?? 0)}</span>)
+                          </>
+                        )}{" "}
+                        · gastou <span className="money">{money(m.gastou)}</span>
                       </span>
                       {m.lucro > 0 &&
                         partes.map((p) => (

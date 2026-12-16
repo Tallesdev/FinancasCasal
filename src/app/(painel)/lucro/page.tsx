@@ -45,8 +45,19 @@ export default function LucroPage() {
 
   const [mes, setMes] = useState(() => firstDayOfMonth(toISODate(new Date())));
   const ano = Number(mes.slice(0, 4));
-  const { loading, error, load, pronto, partes, divisaoDefinida, reservaPct, retiradas, meses } =
-    useLucro(ano);
+  const {
+    loading,
+    error,
+    load,
+    pronto,
+    partes,
+    divisaoDefinida,
+    reservaPct,
+    retiradas,
+    meses,
+    anterior,
+    jaRecebido,
+  } = useLucro(ano);
   const [rascunho, setRascunho] = useState<Rascunho | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -55,9 +66,12 @@ export default function LucroPage() {
   const porId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
 
   const { dividido, socios } = useMemo(
-    () => resumoDoMes(meses, mes, partes, retiradas),
-    [meses, mes, partes, retiradas]
+    () => resumoDoMes(meses, mes, partes, retiradas, anterior),
+    [meses, mes, partes, retiradas, anterior]
   );
+  // Lucro já recebido (C44): o mesmo mês, contando só o faturado que já entrou.
+  const recebidoNoMes = jaRecebido?.find((m) => m.mes === mes) ?? null;
+  const faltaEntrar = recebidoNoMes && dividido ? Math.round((dividido.faturou - recebidoNoMes.faturou) * 100) / 100 : 0;
   const retiradasDoMes = retiradas.filter((r) => r.taken_on.slice(0, 7) === mes.slice(0, 7));
   const futuro = mes.slice(0, 7) > toISODate(new Date()).slice(0, 7);
 
@@ -169,7 +183,7 @@ export default function LucroPage() {
                 className="money text-xl font-semibold"
                 style={{ color: (dividido?.lucro ?? 0) < 0 ? "var(--color-out)" : "var(--color-in)" }}
               >
-                {(dividido?.lucro ?? 0) < 0 ? `− ${money(-(dividido?.lucro ?? 0))}` : money(dividido?.lucro ?? 0)}
+                {(dividido?.lucro ?? 0) < 0 ? `−\u00a0${money(-(dividido?.lucro ?? 0))}` : money(dividido?.lucro ?? 0)}
               </p>
             </div>
             <dl className="grid grid-cols-3 gap-2 text-xs text-[var(--color-text-faint)]">
@@ -196,6 +210,38 @@ export default function LucroPage() {
               <p className="text-xs font-medium text-[var(--color-out)]">
                 Fechou com prejuízo: não divide e não desconta do mês seguinte.
               </p>
+            )}
+            {recebidoNoMes && faltaEntrar > 0 && (
+              <div className="flex flex-col gap-2 border-t border-[var(--color-line)] pt-3">
+                <dl className="grid grid-cols-3 gap-2 text-xs text-[var(--color-text-faint)]">
+                  <div>
+                    <dt>Já entrou</dt>
+                    <dd className="money mt-0.5 text-sm font-semibold text-[var(--color-text)]">
+                      {money(recebidoNoMes.faturou)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Falta entrar</dt>
+                    <dd className="money mt-0.5 text-sm font-semibold text-[var(--color-text)]">
+                      {money(faltaEntrar)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Lucro já recebido</dt>
+                    <dd
+                      className="money mt-0.5 text-sm font-semibold"
+                      style={{ color: recebidoNoMes.lucro < 0 ? "var(--color-out)" : "var(--color-in)" }}
+                    >
+                      {recebidoNoMes.lucro < 0 ? `−\u00a0${money(-recebidoNoMes.lucro)}` : money(recebidoNoMes.lucro)}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="text-xs text-[var(--color-text-faint)]">
+                  {recebidoNoMes.lucro > 0
+                    ? "O lucro já recebido conta só o que o cliente já pagou: é o que dá pra dividir sem esperar o resto entrar."
+                    : "Com o que entrou até agora, ainda não cobriu os gastos do mês: melhor esperar o resto entrar antes de retirar."}
+                </p>
+              </div>
             )}
           </div>
 
@@ -235,14 +281,23 @@ export default function LucroPage() {
                       </dd>
                     </div>
                   </dl>
+                  {recebidoNoMes && faltaEntrar > 0 && (recebidoNoMes.partes[s.user_id] ?? 0) > 0 && (
+                    <p className="text-xs text-[var(--color-text-faint)]">
+                      Do que já entrou, coube{" "}
+                      <span className="money font-medium text-[var(--color-text)]">
+                        {money(recebidoNoMes.partes[s.user_id])}
+                      </span>
+                      .
+                    </p>
+                  )}
                 </div>
               );
             })}
           </div>
           <p className="-mt-3 text-xs text-[var(--color-text-faint)]">
-            &ldquo;Falta retirar&rdquo; soma o que coube de janeiro até {monthName(mes).toLowerCase()} e
-            desconta o que já foi retirado até o fim do mês — a retirada de um mês costuma sair no
-            começo do seguinte.
+            &ldquo;Falta retirar&rdquo; soma o que coube de janeiro até {monthName(mes).toLowerCase()} (e o
+            que sobrou de anos anteriores) e desconta o que já foi retirado até o fim do mês — a
+            retirada de um mês costuma sair no começo do seguinte.
           </p>
 
           {/* Retiradas do mês (F3.5). */}
