@@ -92,6 +92,11 @@ export default function AgendaPage() {
   const supabase = useMemo(() => createClient(), []);
   const { empresa, members, recursos } = useScope();
   const hoje = useMemo(() => toISODate(new Date()), []);
+  // "Hoje" é o dia do celular. O servidor (Vercel, UTC) já está no dia
+  // seguinte entre 21h e meia-noite de Brasília: desenhar a agenda lá dava
+  // erro de hidratação do React (#418). Então ela só aparece no aparelho.
+  const [montado, setMontado] = useState(false);
+  useEffect(() => setMontado(true), []);
 
   const [mes, setMes] = useState(() => firstDayOfMonth(hoje));
   const [dia, setDia] = useState(hoje);
@@ -143,6 +148,18 @@ export default function AgendaPage() {
       <div className="flex flex-col gap-6">
         <PageTitle title="Agenda" />
         <EmptyState title="Só no modo empresa" description="A agenda de clientes é do modo empresa." />
+      </div>
+    );
+  }
+
+  if (!montado) {
+    return (
+      <div className="flex flex-col gap-5">
+        <PageTitle
+          title="Agenda"
+          description="Os clientes marcados em cada dia. Os dois sócios veem e marcam."
+        />
+        <Loading />
       </div>
     );
   }
