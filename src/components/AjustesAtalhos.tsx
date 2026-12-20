@@ -63,6 +63,11 @@ const DA_EMPRESA = [
     title: "Investimentos",
     description: "Onde a reserva do lucro está aplicada: CDB, Tesouro… e o peso de cada um.",
   },
+  {
+    href: "/ajudantes",
+    title: "Ajudantes",
+    description: "Diárias de quem ajuda nas obras, o recibo pra assinar e o pagamento de cada ciclo.",
+  },
 ];
 
 export function AjustesAtalhos() {

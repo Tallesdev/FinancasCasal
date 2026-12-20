@@ -7,6 +7,9 @@ import type {
   CategoryRankingRow,
   Expense,
   ExpenseOccurrence,
+  Helper,
+  HelperDay,
+  HelperPayment,
   Income,
   IncomeReceived,
   Investment,
@@ -293,6 +296,52 @@ export async function buscarInvestimentosDaEmpresa(
     investments: lista.data as Investment[],
     ativos: ativos.error ? null : ((ativos.data ?? []) as InvestmentAsset[]),
     ocorrencias: (ocorrencias.data ?? []) as InvestmentInWindowRow[],
+  };
+}
+
+// --------------------------------------------------- Ajudantes (empresa)
+
+export type AjudantesGuardado = {
+  /** Falso enquanto a migração 027 não roda. */
+  pronto: boolean;
+  diaria: number;
+  diaDoPagamento: number;
+  ajudantes: Helper[];
+  /** Os dias do ciclo pedido. */
+  dias: HelperDay[];
+  pagamentos: HelperPayment[];
+  contas: BankAccount[];
+};
+
+/** Tela Ajudantes (C48): o cadastro, o ciclo de `inicio` a `fim` e os pagamentos dele. */
+export async function buscarAjudantes(
+  supabase: SupabaseClient,
+  inicio: string,
+  fim: string
+): Promise<AjudantesGuardado | null> {
+  const [casa, ajudantes, dias, pagamentos, contas] = await Promise.all([
+    supabase.from("households").select("helper_day_rate, helper_cycle_day").maybeSingle(),
+    supabase.from("helpers").select("*").order("name"),
+    supabase
+      .from("helper_days")
+      .select("*")
+      .gte("work_date", inicio)
+      .lte("work_date", fim)
+      .order("work_date"),
+    supabase.from("helper_payments").select("*").eq("cycle_start", inicio),
+    supabase.from("bank_accounts").select("*").eq("archived", false).order("name"),
+  ]);
+  // Sem a 027 as tabelas não existem: a tela avisa em vez de quebrar.
+  const pronto = !casa.error && !ajudantes.error && !dias.error && !pagamentos.error;
+  if (!pronto && !ajudantes.error?.code?.startsWith("PGRST") && !casa.error) return null;
+  return {
+    pronto,
+    diaria: pronto ? Number(casa.data?.helper_day_rate ?? 150) : 150,
+    diaDoPagamento: pronto ? Number(casa.data?.helper_cycle_day ?? 5) : 5,
+    ajudantes: pronto ? ((ajudantes.data ?? []) as Helper[]) : [],
+    dias: pronto ? ((dias.data ?? []) as HelperDay[]) : [],
+    pagamentos: pronto ? ((pagamentos.data ?? []) as HelperPayment[]) : [],
+    contas: contas.error ? [] : ((contas.data ?? []) as BankAccount[]),
   };
 }
 

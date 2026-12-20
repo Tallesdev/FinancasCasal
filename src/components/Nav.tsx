@@ -45,6 +45,8 @@ const settingsDaEmpresa = () => [
   // A carteira da reserva (C47). Fica aqui e não na barra: a barra do
   // celular já tem seis abas.
   { href: "/investimentos", label: "Investimentos" },
+  // Diárias, recibo e pagamento dos ajudantes (C48).
+  { href: "/ajudantes", label: "Ajudantes" },
   ...SETTINGS.filter((link) => link.href !== "/extrato").map((link) =>
     link.href === "/ajustes" ? { ...link, label: "Perfil e empresa" } : link
   ),
