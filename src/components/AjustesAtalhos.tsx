@@ -58,6 +58,11 @@ const DA_EMPRESA = [
     title: "Serviços",
     description: "Os serviços que vocês fazem sempre, pra escolher ao marcar um cliente na agenda.",
   },
+  {
+    href: "/investimentos",
+    title: "Investimentos",
+    description: "Onde a reserva do lucro está aplicada: CDB, Tesouro… e o peso de cada um.",
+  },
 ];
 
 export function AjustesAtalhos() {

@@ -42,6 +42,9 @@ const settingsDaEmpresa = () => [
   { href: "/clientes", label: "Clientes" },
   { href: "/servicos", label: "Serviços" },
   { href: "/acerto", label: "Acerto entre sócios" },
+  // A carteira da reserva (C47). Fica aqui e não na barra: a barra do
+  // celular já tem seis abas.
+  { href: "/investimentos", label: "Investimentos" },
   ...SETTINGS.filter((link) => link.href !== "/extrato").map((link) =>
     link.href === "/ajustes" ? { ...link, label: "Perfil e empresa" } : link
   ),

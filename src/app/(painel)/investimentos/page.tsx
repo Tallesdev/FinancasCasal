@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useChaveGuardada, useScope } from "@/components/ScopeProvider";
 import { guardar, lerGuardado } from "@/lib/guardado";
 import { buscarInvestimentos } from "@/lib/telas";
+import { InvestimentosDaEmpresa } from "@/components/InvestimentosDaEmpresa";
 import { SegmentedField } from "@/components/form/Field";
 import {
   Button,
@@ -45,7 +46,13 @@ const EMPTY: Draft = {
   notes: "",
 };
 
+/** Empresa: a carteira da reserva (C47). Pessoal: os aportes de sempre. */
 export default function InvestimentosPage() {
+  const { empresa } = useScope();
+  return empresa ? <InvestimentosDaEmpresa /> : <InvestimentosPessoais />;
+}
+
+function InvestimentosPessoais() {
   const supabase = useMemo(() => createClient(), []);
   const { me, members, userIds, scope } = useScope();
 
