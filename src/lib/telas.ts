@@ -10,6 +10,8 @@ import type {
   Income,
   IncomeReceived,
   Investment,
+  InvestmentAsset,
+  InvestmentInWindowRow,
   MonthlySummaryRow,
   ProfitShare,
   Receipt,
@@ -265,6 +267,33 @@ export async function buscarInvestimentos(
     .select("*")
     .order("start_date", { ascending: false });
   return error ? null : (data as Investment[]);
+}
+
+/** Tela Investimentos da empresa (C47). */
+export type InvestimentosDaEmpresaGuardado = {
+  investments: Investment[];
+  /** Nulo enquanto a migração 026 não roda. */
+  ativos: InvestmentAsset[] | null;
+  /** Os aportes até hoje, um por mês nos mensais. */
+  ocorrencias: InvestmentInWindowRow[];
+};
+
+export async function buscarInvestimentosDaEmpresa(
+  supabase: SupabaseClient,
+  hoje: string
+): Promise<InvestimentosDaEmpresaGuardado | null> {
+  const [lista, ativos, ocorrencias] = await Promise.all([
+    supabase.from("investments").select("*").order("start_date", { ascending: false }),
+    // Cria a lista inicial (CDB, Tesouro…) na primeira visita da empresa.
+    supabase.rpc("investment_assets_padrao"),
+    supabase.rpc("investments_in_window", { p_from: INICIO_DO_LUCRO, p_to: hoje }),
+  ]);
+  if (lista.error || ocorrencias.error) return null;
+  return {
+    investments: lista.data as Investment[],
+    ativos: ativos.error ? null : ((ativos.data ?? []) as InvestmentAsset[]),
+    ocorrencias: (ocorrencias.data ?? []) as InvestmentInWindowRow[],
+  };
 }
 
 // ------------------------------------------------------------- Relatórios

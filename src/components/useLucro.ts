@@ -86,7 +86,9 @@ export function useLucro(ano: number) {
       for (const row of summary) {
         if (row.month.slice(0, 7) !== mes.slice(0, 7) || !ids.includes(row.user_id)) continue;
         faturou += Number(row.income);
-        gastou += Number(row.expense) + Number(row.investment);
+        // Aporte não entra (C47): sai da reserva, que já foi separada do
+        // lucro. Contar aqui seria descontar duas vezes.
+        gastou += Number(row.expense);
       }
       lista.push(dividirMes(mes, faturou, gastou, reservaPct, partes));
     }
@@ -111,17 +113,28 @@ export function useLucro(ano: number) {
     [jaRecebido, partes]
   );
 
+  /** Os meses de antes de janeiro, já divididos (C42). */
+  const mesesAntes = useMemo(
+    () => (dados?.anterior ? dividirResumo(dados.anterior.summary, ids, reservaPct, partes) : null),
+    [dados, ids, reservaPct, partes]
+  );
+
   /** O que ficou de anos anteriores pra cada sócio (C42). */
   const anterior = useMemo(
+    () => (mesesAntes && dados?.anterior ? saldoAnterior(mesesAntes, partes, dados.anterior.retiradas) : {}),
+    [mesesAntes, dados, partes]
+  );
+
+  /**
+   * Toda a reserva separada até hoje, de todos os anos (C47): é o quanto a
+   * empresa devia ter investido. Nulo sem os anos anteriores carregados.
+   */
+  const reservaAcumulada = useMemo(
     () =>
-      dados?.anterior
-        ? saldoAnterior(
-            dividirResumo(dados.anterior.summary, ids, reservaPct, partes),
-            partes,
-            dados.anterior.retiradas
-          )
-        : {},
-    [dados, ids, reservaPct, partes]
+      mesesAntes
+        ? Math.round([...mesesAntes, ...meses].reduce((t, m) => t + m.reserva, 0) * 100) / 100
+        : null,
+    [mesesAntes, meses]
   );
 
   const resumo = useMemo(
@@ -143,5 +156,6 @@ export function useLucro(ano: number) {
     anterior,
     jaRecebido,
     resumoRecebido,
+    reservaAcumulada,
   };
 }

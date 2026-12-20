@@ -330,6 +330,9 @@ export default function DashboardPage() {
     };
   }, [periodo, janela, occurrences, userIds, doMes]);
 
+  /** Lucro da empresa: faturou − gastou. O aporte não entra (C47). */
+  const lucroDaEmpresa = vista.income - vista.expense;
+
   /** Top 5 do período, somando por NOME — igual ao ranking do relatório. */
   const topCategories = useMemo(() => {
     const totals: Record<string, { total: number; color: string }> = {};
@@ -552,12 +555,14 @@ export default function DashboardPage() {
                 }
               />
               <Stat label="Gastou" value={vista.expense} tone="var(--color-out)" />
+              {/* Aporte não diminui o lucro (C47): sai da reserva. Por isso aqui
+                  é faturou − gastou, e não o "sobrou" do pessoal. */}
               <Stat
-                label={vista.leftover < 0 ? "Prejuízo" : "Lucro"}
-                value={vista.leftover}
-                tone={vista.leftover < 0 ? "var(--color-out)" : "var(--color-text)"}
+                label={lucroDaEmpresa < 0 ? "Prejuízo" : "Lucro"}
+                value={lucroDaEmpresa}
+                tone={lucroDaEmpresa < 0 ? "var(--color-out)" : "var(--color-text)"}
                 hint={
-                  vista.leftover < 0
+                  lucroDaEmpresa < 0
                     ? "Gastou mais do que recebeu no mês."
                     : "Recebido menos todos os gastos."
                 }

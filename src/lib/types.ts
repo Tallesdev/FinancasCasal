@@ -162,6 +162,19 @@ export type Investment = {
   start_date: string;
   end_date: string | null;
   notes: string | null;
+  /** Ativo da empresa (migração 026). Nulo nos antigos e no pessoal. */
+  asset_id?: string | null;
+};
+
+/** Destino do dinheiro da empresa: CDB, Tesouro… (migração 026, C47). */
+export type InvestmentAsset = {
+  id: string;
+  household_id: string;
+  name: string;
+  category: string;
+  /** Peso-meta na carteira, de 0 a 100. */
+  target_pct: number;
+  archived: boolean;
 };
 
 /** Retorno de public.monthly_summary() */

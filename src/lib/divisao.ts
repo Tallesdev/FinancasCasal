@@ -167,7 +167,8 @@ export function dividirResumo(
     const mes = `${row.month.slice(0, 7)}-01`;
     const m = porMes.get(mes) ?? { faturou: 0, gastou: 0 };
     m.faturou += Number(row.income);
-    m.gastou += Number(row.expense) + Number(row.investment);
+    // Aporte não entra (C47): sai da reserva, que já foi separada do lucro.
+    m.gastou += Number(row.expense);
     porMes.set(mes, m);
   }
   return Array.from(porMes.entries())

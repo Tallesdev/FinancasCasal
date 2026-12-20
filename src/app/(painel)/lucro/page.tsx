@@ -150,6 +150,20 @@ export default function LucroPage() {
         </Link>
       )}
 
+      {/* A reserva vira investimento (C47). */}
+      <Link
+        href="/investimentos"
+        className="card flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:border-[var(--scope)]"
+      >
+        <span>
+          <span className="font-medium">Investimentos da reserva</span>
+          <span className="block text-xs text-[var(--color-text-faint)]">
+            Onde os {Math.round(reservaPct * 100) / 100}% de reserva do lucro estão aplicados.
+          </span>
+        </span>
+        <span aria-hidden="true" className="text-[var(--color-text-faint)]">&rsaquo;</span>
+      </Link>
+
       {!pronto && (
         <ErrorNote>
           A divisão e as retiradas ainda não estão ligadas no banco (migração 015). O lucro do
