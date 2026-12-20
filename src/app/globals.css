@@ -126,3 +126,16 @@ html.hide-money .money {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Recibo dos ajudantes (C48): na impressão só o papel aparece — sem barra,
+   sem cabeçalho, sem o borrão do "esconder valores" — e cada via numa folha. */
+@media print {
+  @page { margin: 12mm; }
+  body { background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .so-impressao, .so-impressao * { visibility: visible !important; }
+  .so-impressao { position: absolute; left: 0; top: 0; width: 100%; }
+  .so-impressao .money { filter: none !important; }
+  .nao-imprimir { display: none !important; }
+  .via + .via { break-before: page; }
+}

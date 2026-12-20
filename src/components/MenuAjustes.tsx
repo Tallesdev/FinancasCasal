@@ -43,6 +43,8 @@ export function MenuAjustes() {
           { href: "/clientes", label: "Clientes" },
           { href: "/servicos", label: "Serviços" },
           { href: "/acerto", label: "Acerto entre sócios" },
+          { href: "/investimentos", label: "Investimentos" },
+          { href: "/ajudantes", label: "Ajudantes" },
         ]
       : [{ href: "/extrato", label: "Importar extrato" }]),
   ];

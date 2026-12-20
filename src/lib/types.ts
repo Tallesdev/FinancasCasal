@@ -177,6 +177,46 @@ export type InvestmentAsset = {
   archived: boolean;
 };
 
+/** Ajudante da empresa (migração 027, C48). Não é usuário do app. */
+export type Helper = {
+  id: string;
+  household_id: string;
+  name: string;
+  document: string | null;
+  pix: string | null;
+  /** Diária própria. Nulo = a da empresa. */
+  day_rate: number | null;
+  active: boolean;
+};
+
+/** Um dia trabalhado: diária ou meia diária. */
+export type HelperDay = {
+  id: string;
+  household_id: string;
+  helper_id: string;
+  work_date: string;
+  kind: "full" | "half";
+  amount: number;
+  description: string | null;
+  /** Preenchido quando o ciclo é pago: o dia fica travado. */
+  payment_id: string | null;
+  created_by: string;
+  created_at: string;
+};
+
+/** Um ajudante pago num ciclo. Gerou um gasto (expense_id). */
+export type HelperPayment = {
+  id: string;
+  household_id: string;
+  helper_id: string;
+  cycle_start: string;
+  cycle_end: string;
+  amount: number;
+  paid_on: string;
+  expense_id: string;
+  paid_by: string;
+};
+
 /** Retorno de public.monthly_summary() */
 export type MonthlySummaryRow = {
   month: string;
