@@ -10,7 +10,14 @@ import { cicloDe, porExtenso, resumoDoCiclo, type ResumoDoAjudante } from "@/lib
 import { formatDate, money } from "@/lib/format";
 import { PAYMENT_METHOD_LABEL, type Helper, type HelperDay, type HelperPayment, type PaymentMethod } from "@/lib/types";
 
-type Dados = { linha: ResumoDoAjudante | null; ciclo: ReturnType<typeof cicloDe>; forma: PaymentMethod | null };
+type Dados = {
+  linha: ResumoDoAjudante | null;
+  ciclo: ReturnType<typeof cicloDe>;
+  forma: PaymentMethod | null;
+  /** O que a empresa escolheu pro recibo (tela Ajudantes › Mudar). */
+  nome: string | null;
+  cnpj: string | null;
+};
 
 const TIPO: Record<HelperDay["kind"], string> = { full: "Diária", half: "Meia diária" };
 
@@ -42,7 +49,10 @@ function Recibo() {
       return;
     }
     (async () => {
-      const casa = await supabase.from("households").select("helper_cycle_day").maybeSingle();
+      const casa = await supabase
+        .from("households")
+        .select("helper_cycle_day, helper_receipt_name, helper_receipt_doc")
+        .maybeSingle();
       const ciclo = cicloDe(inicio, Number(casa.data?.helper_cycle_day ?? Number(inicio.slice(8, 10))));
       const [ajudante, dias, pagamento] = await Promise.all([
         supabase.from("helpers").select("*").eq("id", ajudanteId).maybeSingle(),
@@ -66,7 +76,13 @@ function Recibo() {
         forma = (gasto.data?.payment_method as PaymentMethod | undefined) ?? null;
       }
       const resumo = resumoDoCiclo(ciclo, [ajudante.data as Helper], (dias.data ?? []) as HelperDay[], pagamentos);
-      setDados({ linha: resumo.ajudantes[0] ?? null, ciclo, forma });
+      setDados({
+        linha: resumo.ajudantes[0] ?? null,
+        ciclo,
+        forma,
+        nome: (casa.data?.helper_receipt_name as string | null) ?? null,
+        cnpj: (casa.data?.helper_receipt_doc as string | null) ?? null,
+      });
     })();
   }, [supabase, ajudanteId, inicio]);
 
@@ -75,7 +91,7 @@ function Recibo() {
   if (!dados.linha) return <ErrorNote>Esse ajudante não tem dia lançado nesse ciclo.</ErrorNote>;
 
   const { linha, ciclo, forma } = dados;
-  const empresa = household?.name ?? "a empresa";
+  const empresa = dados.nome ?? household?.name ?? "a empresa";
 
   return (
     <div className="flex flex-col gap-4">
@@ -92,7 +108,7 @@ function Recibo() {
 
       <div className="so-impressao flex flex-col gap-6">
         {["Via da empresa", "Via do ajudante"].map((via) => (
-          <Via key={via} via={via} linha={linha} ciclo={ciclo} empresa={empresa} forma={forma} />
+          <Via key={via} via={via} linha={linha} ciclo={ciclo} empresa={empresa} cnpj={dados.cnpj} forma={forma} />
         ))}
       </div>
     </div>
@@ -104,12 +120,14 @@ function Via({
   linha,
   ciclo,
   empresa,
+  cnpj,
   forma,
 }: {
   via: string;
   linha: ResumoDoAjudante;
   ciclo: ReturnType<typeof cicloDe>;
   empresa: string;
+  cnpj: string | null;
   forma: PaymentMethod | null;
 }) {
   const { ajudante, pagamento } = linha;
@@ -131,7 +149,8 @@ function Via({
 
       <p className="mt-4">
         Eu, <strong>{ajudante.name}</strong>
-        {ajudante.document ? `, documento ${ajudante.document},` : ","} recebi de <strong>{empresa}</strong> a
+        {ajudante.document ? `, documento ${ajudante.document},` : ","} recebi de <strong>{empresa}</strong>
+        {cnpj ? `, CNPJ ${cnpj},` : ""} a
         importância de <strong className="money">{money(valor)}</strong> ({porExtenso(valor)}), referente a{" "}
         {partes.join(" e ")} de serviço prestado como ajudante no período de {formatDate(ciclo.inicio)} a{" "}
         {formatDate(ciclo.fim)}, conforme a relação abaixo, e dou plena quitação desse valor.

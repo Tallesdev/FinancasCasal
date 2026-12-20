@@ -1,7 +1,8 @@
 -- =====================================================================
 -- Migração 027 — Ajudantes: diárias, recibo e ciclo de pagamento (C48)
 --
--- 1. households: valor da diária (R$ 150) e dia do pagamento (5).
+-- 1. households: valor da diária (R$ 150), dia do pagamento (5) e o nome
+--    e o CNPJ que saem no recibo (vazio = o nome da empresa no app).
 --    Mudam pela função definir_diarias().
 -- 2. helpers: os ajudantes da empresa. Não são usuários do app.
 -- 3. helper_payments: um pagamento = um ajudante num ciclo (do dia 5 ao
@@ -21,9 +22,18 @@ alter table public.households
   add column if not exists helper_day_rate numeric(10, 2) not null default 150
     check (helper_day_rate > 0),
   add column if not exists helper_cycle_day smallint not null default 5
-    check (helper_cycle_day between 1 and 28);
+    check (helper_cycle_day between 1 and 28),
+  add column if not exists helper_receipt_name text
+    check (char_length(helper_receipt_name) <= 120),
+  add column if not exists helper_receipt_doc text
+    check (char_length(helper_receipt_doc) <= 30);
 
-create or replace function public.definir_diarias(p_valor numeric, p_dia int)
+create or replace function public.definir_diarias(
+  p_valor numeric,
+  p_dia   int,
+  p_nome  text default null,
+  p_cnpj  text default null
+)
 returns void
 language plpgsql
 security definer
@@ -39,14 +49,20 @@ begin
   if p_dia is null or p_dia < 1 or p_dia > 28 then
     raise exception 'O dia do pagamento vai de 1 a 28.';
   end if;
+  if char_length(btrim(coalesce(p_nome, ''))) > 120 or char_length(btrim(coalesce(p_cnpj, ''))) > 30 then
+    raise exception 'Nome ou CNPJ do recibo comprido demais.';
+  end if;
   update public.households
-    set helper_day_rate = round(p_valor, 2), helper_cycle_day = p_dia
+    set helper_day_rate = round(p_valor, 2),
+        helper_cycle_day = p_dia,
+        helper_receipt_name = nullif(btrim(p_nome), ''),
+        helper_receipt_doc = nullif(btrim(p_cnpj), '')
     where id = public.my_household_id();
 end;
 $$;
 
-revoke all on function public.definir_diarias(numeric, int) from public, anon;
-grant execute on function public.definir_diarias(numeric, int) to authenticated;
+revoke all on function public.definir_diarias(numeric, int, text, text) from public, anon;
+grant execute on function public.definir_diarias(numeric, int, text, text) to authenticated;
 
 -- ---------------------------------------------------------------- 2
 create table if not exists public.helpers (

@@ -306,6 +306,9 @@ export type AjudantesGuardado = {
   pronto: boolean;
   diaria: number;
   diaDoPagamento: number;
+  /** Nome e CNPJ que saem no recibo. Nulo = o nome da empresa no app. */
+  nomeNoRecibo: string | null;
+  cnpjNoRecibo: string | null;
   ajudantes: Helper[];
   /** Os dias do ciclo pedido. */
   dias: HelperDay[];
@@ -320,7 +323,10 @@ export async function buscarAjudantes(
   fim: string
 ): Promise<AjudantesGuardado | null> {
   const [casa, ajudantes, dias, pagamentos, contas] = await Promise.all([
-    supabase.from("households").select("helper_day_rate, helper_cycle_day").maybeSingle(),
+    supabase
+      .from("households")
+      .select("helper_day_rate, helper_cycle_day, helper_receipt_name, helper_receipt_doc")
+      .maybeSingle(),
     supabase.from("helpers").select("*").order("name"),
     supabase
       .from("helper_days")
@@ -338,6 +344,8 @@ export async function buscarAjudantes(
     pronto,
     diaria: pronto ? Number(casa.data?.helper_day_rate ?? 150) : 150,
     diaDoPagamento: pronto ? Number(casa.data?.helper_cycle_day ?? 5) : 5,
+    nomeNoRecibo: pronto ? ((casa.data?.helper_receipt_name as string | null) ?? null) : null,
+    cnpjNoRecibo: pronto ? ((casa.data?.helper_receipt_doc as string | null) ?? null) : null,
     ajudantes: pronto ? ((ajudantes.data ?? []) as Helper[]) : [],
     dias: pronto ? ((dias.data ?? []) as HelperDay[]) : [],
     pagamentos: pronto ? ((pagamentos.data ?? []) as HelperPayment[]) : [],

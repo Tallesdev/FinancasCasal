@@ -57,7 +57,7 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
  */
 export default function AjudantesPage() {
   const supabase = useMemo(() => createClient(), []);
-  const { empresa } = useScope();
+  const { empresa, household } = useScope();
   const hoje = useMemo(() => toISODate(new Date()), []);
 
   // O ciclo sai do dia do pagamento, que só vem do banco: até lá, dia 5.
@@ -71,7 +71,7 @@ export default function AjudantesPage() {
   const [dia, setDia] = useState<RascunhoDia | null>(null);
   const [ajudante, setAjudante] = useState<RascunhoAjudante | null>(null);
   const [pagamento, setPagamento] = useState<RascunhoPagamento | null>(null);
-  const [config, setConfig] = useState<{ diaria: string; dia: string } | null>(null);
+  const [config, setConfig] = useState<{ diaria: string; dia: string; nome: string; cnpj: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [verCadastro, setVerCadastro] = useState(false);
@@ -293,7 +293,12 @@ export default function AjudantesPage() {
     if (!Number.isInteger(d) || d < 1 || d > 28) return setFormError("O dia do pagamento vai de 1 a 28.");
     setSaving(true);
     setFormError(null);
-    const { error: e } = await supabase.rpc("definir_diarias", { p_valor: valor, p_dia: d });
+    const { error: e } = await supabase.rpc("definir_diarias", {
+      p_valor: valor,
+      p_dia: d,
+      p_nome: config.nome.trim() || null,
+      p_cnpj: config.cnpj.trim() || null,
+    });
     setSaving(false);
     if (e) return setFormError(e.message || "Não deu para salvar.");
     setConfig(null);
@@ -402,7 +407,12 @@ export default function AjudantesPage() {
                   className="underline"
                   onClick={() => {
                     setFormError(null);
-                    setConfig({ diaria: String(diaria), dia: String(diaDoPagamento) });
+                    setConfig({
+                      diaria: String(diaria),
+                      dia: String(diaDoPagamento),
+                      nome: dados?.nomeNoRecibo ?? "",
+                      cnpj: dados?.cnpjNoRecibo ?? "",
+                    });
                   }}
                 >
                   Mudar
@@ -789,7 +799,7 @@ export default function AjudantesPage() {
       )}
 
       {config && (
-        <Sheet title="Diária e dia do pagamento" onClose={() => setConfig(null)}>
+        <Sheet title="Diária, pagamento e recibo" onClose={() => setConfig(null)}>
           <div className="flex flex-col gap-4">
             <Field label="Valor da diária" hint="A meia diária é a metade. Vale pros dias lançados daqui pra frente.">
               <input
@@ -811,6 +821,24 @@ export default function AjudantesPage() {
                 max={28}
                 value={config.dia}
                 onChange={(e) => setConfig({ ...config, dia: e.target.value })}
+              />
+            </Field>
+            <Field label="Nome da empresa no recibo" hint={`Vazio = ${household?.name ?? "o nome da empresa no app"}.`}>
+              <input
+                className={inputClass}
+                maxLength={120}
+                placeholder={household?.name ?? ""}
+                value={config.nome}
+                onChange={(e) => setConfig({ ...config, nome: e.target.value })}
+              />
+            </Field>
+            <Field label="CNPJ no recibo" hint="Opcional.">
+              <input
+                className={inputClass}
+                inputMode="numeric"
+                maxLength={30}
+                value={config.cnpj}
+                onChange={(e) => setConfig({ ...config, cnpj: e.target.value })}
               />
             </Field>
 
