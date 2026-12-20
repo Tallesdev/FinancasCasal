@@ -152,8 +152,8 @@ function Via({
         {ajudante.document ? `, documento ${ajudante.document},` : ","} recebi de <strong>{empresa}</strong>
         {cnpj ? `, CNPJ ${cnpj},` : ""} a
         importância de <strong className="money">{money(valor)}</strong> ({porExtenso(valor)}), referente a{" "}
-        {partes.join(" e ")} de serviço prestado como ajudante no período de {formatDate(ciclo.inicio)} a{" "}
-        {formatDate(ciclo.fim)}, conforme a relação abaixo, e dou plena quitação desse valor.
+        {partes.join(" e ")} de trabalho como freelancer nas datas e horas abaixo relacionadas, no período de{" "}
+        {formatDate(ciclo.inicio)} a {formatDate(ciclo.fim)}, e dou plena quitação desse valor.
       </p>
 
       <table className="mt-4 w-full border-collapse text-[12px]">
