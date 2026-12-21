@@ -34,6 +34,7 @@ import {
 } from "@/lib/format";
 import { carregarJanela, JANELA_VAZIA, type TotaisDaJanela } from "@/lib/janela";
 import { aReceber, recebidoAte, recebidoDoMes } from "@/lib/recebimentos";
+import { AvisoAjudantes } from "@/components/AvisoAjudantes";
 import {
   EXPENSE_KIND_LABEL,
   type Card,
@@ -493,6 +494,9 @@ export default function DashboardPage() {
         <Loading />
       ) : (
         <>
+          {/* Ajudante de ciclo fechado ainda não pago (C49). */}
+          {empresa && <AvisoAjudantes />}
+
           {/* O saldo acumulado é mês a mês por natureza: não existe "saldo
               acumulado da fatura". Só aparece na visão por mês. */}
           {periodo === "mes" && empresaNumeros ? (

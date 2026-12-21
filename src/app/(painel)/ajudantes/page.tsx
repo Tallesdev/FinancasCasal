@@ -75,6 +75,8 @@ export default function AjudantesPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [verCadastro, setVerCadastro] = useState(false);
+  const [testando, setTestando] = useState(false);
+  const [resultadoTeste, setResultadoTeste] = useState<string | null>(null);
   // "Hoje" é o do celular: no servidor (UTC) já pode ser amanhã à noite,
   // e o ciclo e o "pagamento é hoje" mudam (mesmo caso da agenda, C46).
   const [montado, setMontado] = useState(false);
@@ -283,6 +285,20 @@ export default function AjudantesPage() {
     const { error: e } = await supabase.rpc("desfazer_pagamento", { p_pagamento: id });
     if (e) setError("Não deu para desfazer o pagamento.");
     load();
+  }
+
+  /** Confere a chave do Resend: manda um e-mail só pra quem está logado. */
+  async function testarEmail() {
+    setTestando(true);
+    setResultadoTeste(null);
+    try {
+      const r = await fetch("/api/avisos/teste", { method: "POST" });
+      const corpo = (await r.json().catch(() => ({}))) as { para?: string; error?: string };
+      setResultadoTeste(r.ok ? `Mandado pra ${corpo.para}. Confira a caixa de entrada (e o spam).` : corpo.error ?? "Não deu.");
+    } catch {
+      setResultadoTeste("Sem internet agora.");
+    }
+    setTestando(false);
   }
 
   async function salvarConfig() {
@@ -841,6 +857,18 @@ export default function AjudantesPage() {
                 onChange={(e) => setConfig({ ...config, cnpj: e.target.value })}
               />
             </Field>
+            <div className="flex flex-col gap-1.5 rounded-lg border border-[var(--color-line)] px-3.5 py-3 text-xs text-[var(--color-text-dim)]">
+              <span>
+                No dia do pagamento, às 8h, chega um e-mail se ainda tiver ajudante a pagar. E o Início
+                mostra o aviso pros dois sócios.
+              </span>
+              <span className="flex flex-wrap items-center gap-2">
+                <Button variant="ghost" className="px-3 py-1.5 text-xs" disabled={testando} onClick={testarEmail}>
+                  {testando ? "Mandando…" : "Mandar e-mail de teste"}
+                </Button>
+                {resultadoTeste && <span>{resultadoTeste}</span>}
+              </span>
+            </div>
 
             {formError && <ErrorNote>{formError}</ErrorNote>}
 
